@@ -2,7 +2,10 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#23153c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>ร่วมกันกิน 🍻 | เว็บหารค่าเหล้า ค่าเบียร์ และกับแกล้มแบบแฟร์ๆ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,13 +19,16 @@
   <!-- Top Festive Marquee / Ribbon -->
   <div class="top-ribbon">
     <div class="container top-ribbon-inner">
-      <span>🍻 <strong>ร่วมกันกิน</strong> — ชนแก้วเต็มที่ หารบิลแฟร์ๆ คนไม่ดื่มไม่ต้องจ่ายค่าเหล้า!</span>
+      <span class="ribbon-tagline">🍻 <strong>ร่วมกันกิน</strong> — หารบิลแฟร์ๆ คนไม่ดื่มไม่ต้องจ่ายค่าเหล้า!</span>
       <div class="top-ribbon-actions">
+        <button type="button" class="chip-btn chip-storage" id="btnOpenSavedBills" title="ดูบิลที่บันทึกไว้และข้อมูลการจัดเก็บ">
+          📂 บิลที่บันทึกไว้
+        </button>
         <button type="button" class="chip-btn chip-demo" id="btnLoadDemo" title="โหลดข้อมูลตัวอย่างวงเหล้า">
-          ✨ โหลดตัวอย่างวงเหล้า
+          ✨ ตัวอย่าง
         </button>
         <button type="button" class="chip-btn chip-reset" id="btnResetAll" title="เริ่มเปิดโต๊ะใหม่">
-          🧹 เปิดโต๊ะใหม่ (ล้างบิล)
+          🧹 เปิดโต๊ะใหม่
         </button>
       </div>
     </div>
@@ -33,15 +39,20 @@
     <div class="container">
       <div class="hero-card">
         <div class="hero-content">
-          <div class="brand-badge">
-            <span class="mug-clink">🍺</span> PARTY BILL SPLITTER • วงเหล้า &amp; เบียร์
+          <div class="hero-top-row">
+            <div class="brand-badge">
+              <span class="mug-clink">🍺</span> PARTY BILL SPLITTER • วงเหล้า &amp; เบียร์
+            </div>
+            <span class="storage-pill" id="autoSaveBadge" title="ข้อมูลบันทึกอัตโนมัติในเครื่องของคุณ">
+              💾 บันทึกอัตโนมัติในเครื่อง
+            </span>
           </div>
           <h1 class="hero-title">
             เว็บ <span class="highlight-amber">ร่วมกันกิน</span>
           </h1>
           <p class="hero-subtitle">
             คำนวณค่าใช้จ่ายและหารค่าอาหาร เครื่องดื่ม แยกตามหมวดหมู่ได้ละเอียด!
-            <strong>ใครไม่ดื่มแอลกอฮอล์ ไม่กินเนื้อ หรือเพิ่งตามมาทีหลัง</strong> เลือกติ๊กแยกเฉพาะสิ่งที่กินได้ทันที สรุปยอดชัดเจนพร้อมส่งเข้ากลุ่ม LINE
+            <strong>ใครไม่ดื่มแอลกอฮอล์ ไม่กินเนื้อ หรือเพิ่งตามมาทีหลัง</strong> เลือกติ๊กแยกเฉพาะสิ่งที่กินได้ทันที สรุปเป็นรูปพร้อมส่งเข้ากลุ่ม LINE
           </p>
 
           <!-- Editable Party Name & PromptPay -->
@@ -58,15 +69,15 @@
 
           <!-- Hero Quick Stats -->
           <div class="hero-stats">
-            <div class="stat-pill stat-total">
+            <div class="stat-pill stat-total" data-jump-tab="summary">
               <span class="stat-label">ยอดรวมทั้งโต๊ะ</span>
               <span class="stat-value" id="heroGrandTotal">฿0</span>
             </div>
-            <div class="stat-pill stat-items">
+            <div class="stat-pill stat-items" data-jump-tab="list">
               <span class="stat-label">รายการทั้งหมด</span>
               <span class="stat-value" id="heroItemCount">0 รายการ</span>
             </div>
-            <div class="stat-pill stat-members">
+            <div class="stat-pill stat-members" data-jump-tab="members">
               <span class="stat-label">สมาชิกในวง</span>
               <span class="stat-value" id="heroMemberCount">0 คน</span>
             </div>
@@ -88,7 +99,7 @@
   <section class="category-showcase container" aria-label="สรุปแยกตามหมวดหมู่">
     <div class="section-heading-inline">
       <h2>🎨 ยอดใช้จ่ายแยกตามประเภท</h2>
-      <p>คลิกการ์ดหมวดหมู่เพื่อกรองดูรายการ หรือคลิกเลือกตอนเพิ่มเมนูได้เลย</p>
+      <p>แตะเลื่อนดูหมวดหมู่ หรือแตะเลือกกรองรายการได้ทันที</p>
     </div>
     <div class="category-cards-grid" id="categoryShowcaseGrid">
       <!-- Rendered dynamically by app.js -->
@@ -96,17 +107,17 @@
   </section>
 
   <!-- Main Workspace Grid -->
-  <main class="container workspace-grid">
+  <main class="container workspace-grid" id="workspaceMain">
     <!-- LEFT COLUMN: 1. Members + 2. Add Expense + 3. Expense List -->
     <div class="workspace-left">
 
       <!-- STEP 1: PARTY MEMBERS -->
-      <section class="panel-card panel-members" id="membersSection">
+      <section class="panel-card panel-members mobile-tab-pane" id="membersSection" data-pane="members">
         <div class="panel-header">
           <div class="step-badge">1</div>
           <div>
             <h2 class="panel-title">แก๊งเพื่อนร่วมวง</h2>
-            <p class="panel-desc">ตั้งค่าประจำตัวเพื่อนได้ว่าใครเป็น <strong>สายดื่ม 🍺</strong> หรือ <strong>สายไม่ดื่มแอลฯ 🥤</strong> ระบบจะแยกหารให้อัตโนมัติ!</p>
+            <p class="panel-desc">แตะป้ายหมวดหมู่ใต้ชื่อเพื่อนเพื่อตั้งว่าใคร <strong>ดื่ม 🍺</strong> หรือ <strong>ไม่ดื่มแอลฯ 🥤</strong></p>
           </div>
         </div>
 
@@ -116,7 +127,7 @@
             <input
               type="text"
               id="memberNameInput"
-              placeholder="พิมพ์ชื่อเพื่อน เช่น ต้น, พลอย, บอย..."
+              placeholder="พิมพ์ชื่อเพื่อน เช่น ต้น, พลอย..."
               required
               maxlength="28"
             />
@@ -128,7 +139,7 @@
               <option value="custom">✨ เลือกติ๊กเองทีละเมนู</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-primary">
+          <button type="submit" class="btn btn-primary btn-mobile-full">
             ➕ เพิ่มเข้าวง
           </button>
         </form>
@@ -137,21 +148,27 @@
         <div class="members-grid" id="membersGrid">
           <!-- Rendered by app.js -->
         </div>
+
+        <div class="mobile-next-step-bar">
+          <button type="button" class="btn btn-accent btn-block" data-goto-tab="add">
+            ไปหน้าเพิ่มเมนูอาหาร / เครื่องดื่ม ➡️
+          </button>
+        </div>
       </section>
 
       <!-- STEP 2: ADD EXPENSE ITEM -->
-      <section class="panel-card panel-add-expense" id="addExpenseSection">
+      <section class="panel-card panel-add-expense mobile-tab-pane" id="addExpenseSection" data-pane="add">
         <div class="panel-header">
           <div class="step-badge step-coral">2</div>
           <div>
             <h2 class="panel-title" id="expenseFormTitle">เพิ่มรายการอาหาร / เครื่องดื่ม</h2>
-            <p class="panel-desc">เลือกประเภท ระบุรายละเอียด และเลือกติ๊กเฉพาะคนที่กินรายการนี้ได้อิสระ</p>
+            <p class="panel-desc">แตะเลือกประเภท กรอกราคา และเลือกติ๊กเฉพาะคนที่กินได้อิสระ</p>
           </div>
         </div>
 
         <!-- Quick Presets Bar -->
         <div class="quick-presets-wrap">
-          <span class="quick-label">⚡ เมนูฮิตประจำวง (คลิกเติมไว):</span>
+          <span class="quick-label">⚡ เมนูฮิตประจำวง (แตะเติมไว):</span>
           <div class="quick-presets-list" id="quickPresetsList">
             <!-- Rendered by app.js -->
           </div>
@@ -168,14 +185,14 @@
             </div>
           </div>
 
-          <!-- Name, Note, Price, Qty -->
+          <!-- Name, Price, Touch Qty Stepper -->
           <div class="form-row form-row-main">
             <div class="form-group flex-2">
               <label for="itemNameInput" class="form-label">ชื่อรายการ *</label>
               <input
                 type="text"
                 id="itemNameInput"
-                placeholder="เช่น เบียร์สด 1 ทาวเวอร์, เอ็นข้อไก่ทอด..."
+                placeholder="เช่น เบียร์สด 1 ทาวเวอร์, เอ็นไก่ทอด..."
                 required
                 maxlength="60"
               />
@@ -185,6 +202,7 @@
               <input
                 type="number"
                 id="itemUnitPriceInput"
+                inputmode="decimal"
                 placeholder="0"
                 min="0"
                 step="0.01"
@@ -193,15 +211,20 @@
             </div>
             <div class="form-group qty-group">
               <label for="itemQtyInput" class="form-label">จำนวน</label>
-              <input
-                type="number"
-                id="itemQtyInput"
-                value="1"
-                min="1"
-                max="999"
-                step="1"
-                required
-              />
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" id="btnQtyMinus" aria-label="ลดจำนวน">−</button>
+                <input
+                  type="number"
+                  id="itemQtyInput"
+                  inputmode="numeric"
+                  value="1"
+                  min="1"
+                  max="999"
+                  step="1"
+                  required
+                />
+                <button type="button" class="qty-btn" id="btnQtyPlus" aria-label="เพิ่มจำนวน">+</button>
+              </div>
             </div>
           </div>
 
@@ -211,7 +234,7 @@
               <input
                 type="text"
                 id="itemDetailInput"
-                placeholder="เช่น โปร 3 ขวด 299, สั่งรอบดึก, เผ็ดน้อย..."
+                placeholder="เช่น โปร 3 ขวด 299, สั่งรอบดึก..."
                 maxlength="80"
               />
             </div>
@@ -231,8 +254,8 @@
                 <span class="consumers-hint" id="consumersSplitPreview">เลือกอย่างน้อย 1 คน</span>
               </div>
               <div class="consumers-quick-btns">
-                <button type="button" class="mini-action-btn" id="btnSelectByCat">🎯 ตามสายหมวดหมู่</button>
-                <button type="button" class="mini-action-btn" id="btnSelectAllMembers">✅ เลือกทุกคน</button>
+                <button type="button" class="mini-action-btn" id="btnSelectByCat">🎯 ตามสายหมวด</button>
+                <button type="button" class="mini-action-btn" id="btnSelectAllMembers">✅ ทุกคน</button>
                 <button type="button" class="mini-action-btn" id="btnClearMembers">❌ ล้าง</button>
               </div>
             </div>
@@ -258,13 +281,13 @@
       </section>
 
       <!-- STEP 3: EXPENSE ITEMS LIST -->
-      <section class="panel-card panel-expenses-list" id="expensesListSection">
+      <section class="panel-card panel-expenses-list mobile-tab-pane" id="expensesListSection" data-pane="list">
         <div class="panel-header panel-header-between">
           <div class="panel-header-left">
             <div class="step-badge step-teal">3</div>
             <div>
               <h2 class="panel-title">รายการในบิลทั้งหมด</h2>
-              <p class="panel-desc">คลิกที่ชื่อเพื่อนในแต่ละแถวเพื่อ <strong>เปิด/ปิด</strong> คนกินย้อนหลังได้ตลอดเวลา!</p>
+              <p class="panel-desc">แตะชื่อเพื่อนในแถวเพื่อ <strong>เปิด/ปิด</strong> คนหาร หรือกด <strong>− / +</strong> ปรับจำนวนขวด/จานได้ทันที!</p>
             </div>
           </div>
           <div class="filter-pills" id="expenseFilterPills">
@@ -300,15 +323,21 @@
 
             <div class="discount-card">
               <label for="discountInput">🎁 ส่วนลดท้ายบิล (บาท)</label>
-              <input type="number" id="discountInput" min="0" step="1" value="0" placeholder="0" />
+              <input type="number" id="discountInput" inputmode="decimal" min="0" step="1" value="0" placeholder="0" />
             </div>
           </div>
+        </div>
+
+        <div class="mobile-next-step-bar">
+          <button type="button" class="btn btn-image-share btn-block" data-goto-tab="summary">
+            💰 ไปหน้าสรุปยอด &amp; สร้างรูปส่งเพื่อน ➡️
+          </button>
         </div>
       </section>
     </div>
 
     <!-- RIGHT COLUMN: STICKY SUMMARY & WHO PAYS HOW MUCH -->
-    <aside class="workspace-right">
+    <aside class="workspace-right mobile-tab-pane" id="summaryPaneWrapper" data-pane="summary">
       <section class="summary-board" id="summarySection">
         <div class="summary-board-header">
           <div>
@@ -317,7 +346,7 @@
           </div>
           <label class="round-toggle" title="ปัดเศษทศนิยมขึ้นเป็นจำนวนเต็มบาทเพื่อให้โอนง่าย">
             <input type="checkbox" id="chkRoundUp" />
-            <span>ปัดเศษขึ้นให้โอนง่าย</span>
+            <span>ปัดเศษขึ้น</span>
           </label>
         </div>
 
@@ -350,7 +379,7 @@
         <div class="per-person-section">
           <div class="per-person-header">
             <h3>👥 สรุปใครจ่ายเท่าไหร่</h3>
-            <span class="per-person-sub">คลิกการ์ดเพื่อดูบิลรายคน</span>
+            <span class="per-person-sub">แตะชื่อเพื่อดูเมนูย่อย</span>
           </div>
           <div class="person-summary-list" id="personSummaryList">
             <!-- Rendered by app.js -->
@@ -370,6 +399,9 @@
           <button type="button" class="btn btn-image-share btn-block" id="btnOpenImageModal">
             🖼️ สรุปเป็นรูปภาพส่งให้เพื่อน
           </button>
+          <button type="button" class="btn btn-share-link btn-block" id="btnCopyShareableLink">
+            🔗 ส่งลิงก์บิลนี้ให้เพื่อนเปิดดูบนมือถือ
+          </button>
           <button type="button" class="btn btn-line btn-block" id="btnCopyLineSummary">
             📲 คัดลอกข้อความสรุปส่งเข้า LINE
           </button>
@@ -380,6 +412,26 @@
       </section>
     </aside>
   </main>
+
+  <!-- Mobile Sticky Bottom App Navigation Bar -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="เมนูหลักบนมือถือ">
+    <button type="button" class="mob-nav-item" data-mob-tab="members" id="mobTabMembers">
+      <span class="mob-nav-icon">👥<em class="mob-badge" id="mobBadgeMembers">0</em></span>
+      <span class="mob-nav-label">แก๊งเพื่อน</span>
+    </button>
+    <button type="button" class="mob-nav-item" data-mob-tab="add" id="mobTabAdd">
+      <span class="mob-nav-icon">➕</span>
+      <span class="mob-nav-label">เพิ่มเมนู</span>
+    </button>
+    <button type="button" class="mob-nav-item" data-mob-tab="list" id="mobTabList">
+      <span class="mob-nav-icon">📋<em class="mob-badge" id="mobBadgeItems">0</em></span>
+      <span class="mob-nav-label">รายการบิล</span>
+    </button>
+    <button type="button" class="mob-nav-item active" data-mob-tab="summary" id="mobTabSummary">
+      <span class="mob-nav-icon">💰</span>
+      <span class="mob-nav-label" id="mobBadgeTotal">เช็คบิล</span>
+    </button>
+  </nav>
 
   <!-- Image Summary Modal -->
   <div class="modal-backdrop hidden" id="imageSummaryModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -410,14 +462,52 @@
 
       <div class="modal-footer-actions">
         <button type="button" class="btn btn-accent" id="btnDownloadImage">
-          💾 บันทึกรูปภาพ (.PNG)
+          💾 บันทึกรูป (.PNG)
         </button>
         <button type="button" class="btn btn-primary" id="btnCopyImageClipboard">
-          📋 คัดลอกรูปภาพ
+          📋 คัดลอกรูป
         </button>
         <button type="button" class="btn btn-line" id="btnNativeShareImage">
-          📤 แชร์ส่งให้เพื่อน
+          📤 แชร์ให้เพื่อน
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Bills & Database Info Modal -->
+  <div class="modal-backdrop hidden" id="savedBillsModal" role="dialog" aria-modal="true" aria-labelledby="savedModalTitle">
+    <div class="modal-card modal-card-medium">
+      <div class="modal-header">
+        <div>
+          <h3 id="savedModalTitle">📂 บิลที่บันทึกไว้ &amp; การเก็บข้อมูล</h3>
+          <p class="modal-subtitle">บันทึกได้หลายวง และส่งลิงก์บิลให้เพื่อนเปิดดูบนมือถือเครื่องอื่นได้ฟรี!</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseSavedBills" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+
+      <div class="saved-modal-body">
+        <div class="db-info-banner">
+          <strong>💡 ฐานข้อมูลเก็บไว้ที่ไหน?</strong>
+          <p>
+            ข้อมูลถูกบันทึกอัตโนมัติใน <strong>หน่วยความจำเบราว์เซอร์บนมือถือ/เครื่องของคุณ (Browser Local Storage)</strong>
+            ทำให้ใช้งานได้ <strong>ฟรี 100% ตลอดชีพ</strong> เร็วแม้เน็ตในร้านอับสัญญาณ และหากต้องการให้เพื่อนดูหรือแก้บิลเดียวกันบนมือถือของเพื่อน
+            เพียงกดปุ่ม <strong>“🔗 ส่งลิงก์บิลนี้ให้เพื่อน”</strong> ได้เลย!
+          </p>
+        </div>
+
+        <div class="save-current-bar">
+          <button type="button" class="btn btn-primary" id="btnSaveCurrentSnapshot">
+            💾 บันทึกบิลปัจจุบันเก็บเข้าประวัติ
+          </button>
+          <button type="button" class="btn btn-share-link" id="btnModalShareLink">
+            🔗 คัดลอกลิงก์บิลนี้ส่งให้เพื่อน
+          </button>
+        </div>
+
+        <h4 class="saved-list-heading">📜 ประวัติบิลที่บันทึกไว้ในเครื่องนี้</h4>
+        <div class="saved-bills-list" id="savedBillsList">
+          <!-- Rendered by app.js -->
+        </div>
       </div>
     </div>
   </div>

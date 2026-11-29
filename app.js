@@ -4,6 +4,7 @@
  */
 
 const STORAGE_KEY = 'ruam_kan_kin_state_v1';
+const SAVED_BILLS_KEY = 'ruam_kan_kin_saved_bills_v1';
 
 const CATEGORIES = [
   {
@@ -94,6 +95,7 @@ let uiState = {
   selectedConsumerIdsInForm: [],
   activeCategoryFilter: 'all',
   expandedPersonIds: new Set(),
+  activeMobileTab: 'list',
 };
 
 function uid(prefix = 'id') {
@@ -503,6 +505,40 @@ function renderAll() {
   renderExpensesList();
   renderModifiers(summary);
   renderSummaryBoard(summary);
+  renderMobileNavState(summary);
+}
+
+function renderMobileNavState(summary) {
+  const badgeMembers = document.getElementById('mobBadgeMembers');
+  const badgeItems = document.getElementById('mobBadgeItems');
+  const badgeTotal = document.getElementById('mobBadgeTotal');
+  if (badgeMembers) badgeMembers.textContent = String(state.members.length);
+  if (badgeItems) badgeItems.textContent = String(state.items.length);
+  if (badgeTotal) {
+    badgeTotal.textContent =
+      summary.grandTotal > 0 ? `฿${formatMoney(summary.grandTotal)}` : 'เช็คบิล';
+  }
+
+  document.querySelectorAll('[data-pane]').forEach((pane) => {
+    const isMatch = pane.getAttribute('data-pane') === uiState.activeMobileTab;
+    pane.classList.toggle('mob-active', isMatch);
+  });
+
+  document.querySelectorAll('[data-mob-tab]').forEach((btn) => {
+    const isMatch = btn.getAttribute('data-mob-tab') === uiState.activeMobileTab;
+    btn.classList.toggle('active', isMatch);
+  });
+}
+
+function setMobileTab(tabName, shouldScroll = true) {
+  uiState.activeMobileTab = tabName;
+  renderMobileNavState(computeBillSummary());
+  if (shouldScroll && window.innerWidth <= 860) {
+    const mainEl = document.getElementById('workspaceMain');
+    if (mainEl) {
+      mainEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 }
 
 function renderCategoryShowcase(summary) {
@@ -747,7 +783,12 @@ function renderExpensesList() {
                   }
                 </div>
                 <div class="expense-meta-line">
-                  จำนวน ${item.qty} × ฿${formatMoney(item.unitPrice)}
+                  <span class="inline-qty-stepper">
+                    <button type="button" class="inline-qty-btn" data-qty-item="${item.id}" data-qty-delta="-1" aria-label="ลดจำนวน">−</button>
+                    <span class="inline-qty-val">${item.qty}</span>
+                    <button type="button" class="inline-qty-btn" data-qty-item="${item.id}" data-qty-delta="1" aria-label="เพิ่มจำนวน">+</button>
+                  </span>
+                  × ฿${formatMoney(item.unitPrice)}
                   ${item.detail ? ` • 📝 ${escapeHtml(item.detail)}` : ''}
                 </div>
               </div>
@@ -960,6 +1001,7 @@ function bindEvents() {
   document.getElementById('btnLoadDemo').addEventListener('click', () => {
     state = createDemoState();
     uiState.activeCategoryFilter = 'all';
+    uiState.activeMobileTab = 'list';
     syncFormConsumersByCategory(uiState.selectedCategoryInForm);
     saveState();
     renderAll();
@@ -970,6 +1012,7 @@ function bindEvents() {
     if (!confirm('ต้องการล้างรายการทั้งหมดเพื่อเปิดโต๊ะใหม่ใช่ไหม?')) return;
     state = createBlankState();
     uiState.activeCategoryFilter = 'all';
+    uiState.activeMobileTab = 'members';
     resetExpenseForm();
     saveState();
     renderAll();
@@ -986,7 +1029,50 @@ function bindEvents() {
     if (!document.getElementById('editingExpenseId').value) {
       syncFormConsumersByCategory(catId);
     }
+    if (window.innerWidth <= 860 && uiState.activeMobileTab !== 'add') {
+      uiState.activeMobileTab = 'list';
+    }
     renderAll();
+  });
+
+  // Mobile Bottom Nav & Jump Buttons
+  document.getElementById('mobileBottomNav').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mob-tab]');
+    if (!btn) return;
+    setMobileTab(btn.getAttribute('data-mob-tab'));
+  });
+
+  document.querySelectorAll('[data-goto-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setMobileTab(btn.getAttribute('data-goto-tab'));
+    });
+  });
+
+  document.querySelectorAll('[data-jump-tab]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const targetTab = pill.getAttribute('data-jump-tab');
+      if (window.innerWidth <= 860) {
+        setMobileTab(targetTab);
+      } else {
+        const map = { members: 'membersSection', list: 'expensesListSection', summary: 'summarySection' };
+        document.getElementById(map[targetTab])?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Quantity Stepper in Add Form
+  document.getElementById('btnQtyMinus').addEventListener('click', () => {
+    const qtyInput = document.getElementById('itemQtyInput');
+    const cur = parseInt(qtyInput.value, 10) || 1;
+    qtyInput.value = String(Math.max(1, cur - 1));
+    updateLiveFormSubtotal();
+  });
+
+  document.getElementById('btnQtyPlus').addEventListener('click', () => {
+    const qtyInput = document.getElementById('itemQtyInput');
+    const cur = parseInt(qtyInput.value, 10) || 1;
+    qtyInput.value = String(Math.min(999, cur + 1));
+    updateLiveFormSubtotal();
   });
 
   // Add Member
@@ -1240,8 +1326,20 @@ function bindEvents() {
     renderAll();
   });
 
-  // Expense List Inline Actions (Inline Toggle Consumer / Edit / Delete)
+  // Expense List Inline Actions (Qty Stepper / Inline Toggle Consumer / Edit / Delete)
   document.getElementById('expensesContainer').addEventListener('click', (e) => {
+    const qtyBtn = e.target.closest('[data-qty-item]');
+    if (qtyBtn) {
+      const itemId = qtyBtn.getAttribute('data-qty-item');
+      const delta = parseInt(qtyBtn.getAttribute('data-qty-delta'), 10) || 0;
+      const item = state.items.find((it) => it.id === itemId);
+      if (!item) return;
+      item.qty = Math.max(1, Math.min(999, (Number(item.qty) || 1) + delta));
+      saveState();
+      renderAll();
+      return;
+    }
+
     const inlineBtn = e.target.closest('[data-inline-item]');
     if (inlineBtn) {
       const itemId = inlineBtn.getAttribute('data-inline-item');
@@ -1287,6 +1385,9 @@ function bindEvents() {
       renderFormConsumerChips();
       updateLiveFormSubtotal();
 
+      if (window.innerWidth <= 860) {
+        setMobileTab('add', false);
+      }
       document.getElementById('addExpenseSection').scrollIntoView({ behavior: 'smooth' });
       return;
     }
@@ -1406,6 +1507,300 @@ function bindEvents() {
   document.getElementById('btnNativeShareImage').addEventListener('click', () => {
     nativeShareSummaryImage();
   });
+
+  // Saved Bills & Shareable Live URL Controls
+  document.getElementById('btnOpenSavedBills').addEventListener('click', () => {
+    openSavedBillsModal();
+  });
+
+  document.getElementById('btnCloseSavedBills').addEventListener('click', () => {
+    closeSavedBillsModal();
+  });
+
+  document.getElementById('savedBillsModal').addEventListener('click', (e) => {
+    if (e.target.id === 'savedBillsModal') {
+      closeSavedBillsModal();
+    }
+  });
+
+  document.getElementById('btnSaveCurrentSnapshot').addEventListener('click', () => {
+    saveCurrentBillSnapshot();
+  });
+
+  document.getElementById('btnCopyShareableLink').addEventListener('click', () => {
+    shareLiveBillUrl();
+  });
+
+  document.getElementById('btnModalShareLink').addEventListener('click', () => {
+    shareLiveBillUrl();
+  });
+
+  document.getElementById('savedBillsList').addEventListener('click', (e) => {
+    const loadBtn = e.target.closest('[data-load-saved]');
+    if (loadBtn) {
+      loadSavedBillSnapshot(loadBtn.getAttribute('data-load-saved'));
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-saved]');
+    if (delBtn) {
+      deleteSavedBillSnapshot(delBtn.getAttribute('data-del-saved'));
+    }
+  });
+}
+
+// ==================== SAVED BILLS HISTORY & SHAREABLE LIVE LINK ====================
+
+function getSavedBills() {
+  try {
+    const raw = localStorage.getItem(SAVED_BILLS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function setSavedBills(list) {
+  try {
+    localStorage.setItem(SAVED_BILLS_KEY, JSON.stringify(list));
+  } catch (err) {
+    console.warn('Could not save bills list:', err);
+  }
+}
+
+function openSavedBillsModal() {
+  renderSavedBillsList();
+  document.getElementById('savedBillsModal').classList.remove('hidden');
+}
+
+function closeSavedBillsModal() {
+  document.getElementById('savedBillsModal').classList.add('hidden');
+}
+
+function saveCurrentBillSnapshot() {
+  const summary = computeBillSummary();
+  const list = getSavedBills();
+  const snapshot = {
+    id: uid('bill'),
+    savedAt: new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }),
+    total: summary.grandTotal,
+    memberCount: state.members.length,
+    itemCount: state.items.length,
+    data: JSON.parse(JSON.stringify(state)),
+  };
+  list.unshift(snapshot);
+  setSavedBills(list.slice(0, 25)); // Keep latest 25 bills cleanly
+  renderSavedBillsList();
+  showToast(`💾 บันทึกบิล "${state.partyTitle || 'ร่วมกันกิน'}" เข้าประวัติแล้ว!`);
+}
+
+function loadSavedBillSnapshot(snapshotId) {
+  const list = getSavedBills();
+  const found = list.find((b) => b.id === snapshotId);
+  if (!found || !found.data) return;
+  state = JSON.parse(JSON.stringify(found.data));
+  uiState.activeCategoryFilter = 'all';
+  syncFormConsumersByCategory(uiState.selectedCategoryInForm);
+  saveState();
+  renderAll();
+  closeSavedBillsModal();
+  showToast(`📂 เปิดบิล "${state.partyTitle || 'ร่วมกันกิน'}" เรียบร้อย!`);
+}
+
+function deleteSavedBillSnapshot(snapshotId) {
+  const list = getSavedBills().filter((b) => b.id !== snapshotId);
+  setSavedBills(list);
+  renderSavedBillsList();
+  showToast('🗑️ ลบบิลออกจากประวัติแล้ว');
+}
+
+function renderSavedBillsList() {
+  const wrap = document.getElementById('savedBillsList');
+  const list = getSavedBills();
+  if (list.length === 0) {
+    wrap.innerHTML = `
+      <div class="empty-state" style="padding: 18px;">
+        ยังไม่มีประวัติบิลที่กดบันทึกแยกไว้ (บิลปัจจุบันถูกเซฟอัตโนมัติอยู่แล้ว กดปุ่มสีส้มด้านบนเพื่อเก็บเข้าประวัติได้หลายๆ วง!)
+      </div>
+    `;
+    return;
+  }
+
+  wrap.innerHTML = list
+    .map(
+      (b) => `
+      <div class="saved-bill-row">
+        <div class="saved-bill-info">
+          <strong>🍻 ${escapeHtml(b.data?.partyTitle || 'ร่วมกันกิน')} — ฿${formatMoney(b.total)}</strong>
+          <small>บันทึกเมื่อ ${escapeHtml(b.savedAt)} • ${b.memberCount} คน • ${b.itemCount} รายการ</small>
+        </div>
+        <div class="saved-bill-actions">
+          <button type="button" class="btn-sm-action" data-load-saved="${b.id}">📂 เปิดดู</button>
+          <button type="button" class="btn-sm-action danger" data-del-saved="${b.id}">✕</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+// Compact UTF-8 Base64URL Encoder/Decoder for Shareable Live Bill Links (#bill=...)
+function utf8ToBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b);
+  });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToUtf8(b64url) {
+  let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4 !== 0) b64 += '=';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function encodeStateToUrlToken(st) {
+  const catIds = CATEGORIES.map((c) => c.id);
+  const mIds = st.members.map((m) => m.id);
+
+  const flags =
+    (st.serviceCharge ? 1 : 0) |
+    (st.vat ? 2 : 0) |
+    (st.roundUp ? 4 : 0);
+
+  const compact = {
+    v: 1,
+    t: st.partyTitle || '',
+    p: st.promptPay || '',
+    f: flags,
+    d: st.discount || 0,
+    m: st.members.map((m) => {
+      let cMask = 0;
+      catIds.forEach((cid, idx) => {
+        if (m.categories.includes(cid)) cMask |= 1 << idx;
+      });
+      return [m.name, m.emoji, m.color, cMask];
+    }),
+    i: st.items.map((it) => {
+      const catIdx = Math.max(0, catIds.indexOf(it.category));
+      const payerIdx = mIds.indexOf(it.payerId);
+      const cIdxs = it.consumerIds
+        .map((cid) => mIds.indexOf(cid))
+        .filter((idx) => idx >= 0);
+      return [it.name, it.detail || '', catIdx, it.unitPrice, it.qty, payerIdx, cIdxs];
+    }),
+  };
+
+  return utf8ToBase64Url(JSON.stringify(compact));
+}
+
+function decodeUrlTokenToState(token) {
+  const catIds = CATEGORIES.map((c) => c.id);
+  const compact = JSON.parse(base64UrlToUtf8(token));
+  if (!compact || !Array.isArray(compact.m) || !Array.isArray(compact.i)) {
+    throw new Error('Invalid shared bill payload');
+  }
+
+  const members = compact.m.map((arr, idx) => {
+    const cMask = Number(arr[3]) || 0;
+    const cats = catIds.filter((_, cIdx) => (cMask & (1 << cIdx)) !== 0);
+    return {
+      id: `m_shared_${idx}`,
+      name: String(arr[0] || `เพื่อน ${idx + 1}`),
+      emoji: String(arr[1] || '🍺'),
+      color: String(arr[2] || '#f08000'),
+      categories: cats,
+    };
+  });
+
+  const items = compact.i.map((arr, idx) => {
+    const payerIdx = Number(arr[5]);
+    const cIdxs = Array.isArray(arr[6]) ? arr[6] : [];
+    const consumerIds = cIdxs
+      .filter((i) => members[i])
+      .map((i) => members[i].id);
+    return {
+      id: `i_shared_${idx}`,
+      name: String(arr[0] || 'รายการ'),
+      detail: String(arr[1] || ''),
+      category: catIds[Number(arr[2])] || 'food',
+      unitPrice: Number(arr[3]) || 0,
+      qty: Math.max(1, Number(arr[4]) || 1),
+      payerId: payerIdx >= 0 && members[payerIdx] ? members[payerIdx].id : '',
+      consumerIds: consumerIds.length > 0 ? consumerIds : members[0] ? [members[0].id] : [],
+    };
+  });
+
+  const flags = Number(compact.f) || 0;
+  return {
+    partyTitle: String(compact.t || 'ร่วมกันกิน 🍻'),
+    promptPay: String(compact.p || ''),
+    serviceCharge: (flags & 1) !== 0,
+    vat: (flags & 2) !== 0,
+    roundUp: (flags & 4) !== 0,
+    discount: Number(compact.d) || 0,
+    members,
+    items,
+  };
+}
+
+async function shareLiveBillUrl() {
+  const token = encodeStateToUrlToken(state);
+  const baseUrl = window.location.href.split('#')[0];
+  const fullUrl = `${baseUrl}#bill=${token}`;
+
+  if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    try {
+      await navigator.share({
+        title: `บิลร่วมกันกิน: ${state.partyTitle || 'วงเหล้า'}`,
+        text: `กดลิงก์นี้เพื่อเปิดดู/แก้ไขบิล "${state.partyTitle || 'ร่วมกันกิน'}" บนมือถือได้เลย! 🍻`,
+        url: fullUrl,
+      });
+      showToast('🔗 แชร์ลิงก์บิลให้เพื่อนเรียบร้อย!');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(fullUrl);
+    showToast('🔗 คัดลอกลิงก์บิลแล้ว! ส่งให้เพื่อนเปิดดูบนมือถือเครื่องอื่นได้เลย');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = fullUrl;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('🔗 คัดลอกลิงก์บิลแล้ว! ส่งให้เพื่อนในแชทได้เลย');
+  }
+}
+
+function tryLoadSharedBillFromHash() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#bill=')) return false;
+  const token = hash.slice('#bill='.length);
+  if (!token) return false;
+  try {
+    const importedState = decodeUrlTokenToState(token);
+    state = importedState;
+    uiState.activeMobileTab = 'summary';
+    saveState();
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    return true;
+  } catch (err) {
+    console.warn('Could not decode shared bill hash:', err);
+    return false;
+  }
 }
 
 // ==================== IMAGE SUMMARY GENERATOR ====================
@@ -1990,13 +2385,23 @@ function resetExpenseForm() {
 
 // Initialize App
 document.addEventListener('DOMContentLoaded', () => {
-  loadState();
+  const loadedFromLink = tryLoadSharedBillFromHash();
+  if (!loadedFromLink) {
+    loadState();
+  }
   initAmbientBubbles();
   syncFormConsumersByCategory(uiState.selectedCategoryInForm);
-  // Expand the non-drinker example card by default on initial load so users see itemized fairness right away!
   if (state.members.some((m) => m.id === 'm_ploy')) {
     uiState.expandedPersonIds.add('m_ploy');
   }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeSavedBillsModal();
+    }
+  });
   bindEvents();
   renderAll();
+  if (loadedFromLink) {
+    showToast('🔗 เปิดข้อมูลบิลที่เพื่อนแชร์มาให้เรียบร้อยแล้ว!');
+  }
 });
