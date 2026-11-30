@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#23153c" />
+  <meta name="theme-color" content="#211536" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>ร่วมกันกิน 🍻 | เว็บคิดเงินและหารค่าอาหาร-เครื่องดื่มเข้าใจง่าย</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,16 +11,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-active-step="items">
   <!-- Decorative Bubbles -->
   <div class="ambient-bubbles" aria-hidden="true" id="ambientBubbles"></div>
 
-  <!-- Simple Top Action Bar -->
+  <!-- Top App Bar -->
   <nav class="top-bar">
     <div class="container top-bar-inner">
       <div class="brand-mini">
         <span class="mug-clink">🍻</span>
-        <strong>เว็บร่วมกันกิน</strong>
+        <strong>ร่วมกันกิน</strong>
       </div>
       <div class="top-bar-btns desktop-only-btns">
         <button type="button" class="top-pill pill-settings" id="btnOpenSettings">
@@ -47,8 +47,8 @@
     </div>
   </nav>
 
-  <!-- Friendly Compact Hero Banner -->
-  <header class="hero-header container">
+  <!-- Hero Banner (Shown on Desktop & on Mobile Step 1 only so Step 2 & 3 look like a clean Mobile App!) -->
+  <header class="hero-header container" id="heroHeader">
     <div class="hero-banner-card">
       <div class="hero-text-side">
         <span class="hero-tag">🍺 คิดเงินวงเหล้า &amp; กินข้าวกับเพื่อน แบบแฟร์ๆ</span>
@@ -74,31 +74,6 @@
         <img src="./public/images/hero-party.jpg" alt="ร่วมกันกิน วงเหล้า เบียร์ และกับแกล้ม" class="hero-img" />
       </div>
     </div>
-
-    <!-- Step Progress / Switcher Bar (Works on both Mobile & Desktop!) -->
-    <div class="step-switcher" id="topStepSwitcher">
-      <button type="button" class="step-tab" data-step-tab="people">
-        <span class="step-num">1</span>
-        <span class="step-tab-text">
-          <strong>ใส่ชื่อคน</strong>
-          <small id="topCountPeople">0 คน</small>
-        </span>
-      </button>
-      <button type="button" class="step-tab active" data-step-tab="items">
-        <span class="step-num">2</span>
-        <span class="step-tab-text">
-          <strong>จดรายการ &amp; เลือกคนกิน</strong>
-          <small id="topCountItems">0 รายการ</small>
-        </span>
-      </button>
-      <button type="button" class="step-tab" data-step-tab="summary">
-        <span class="step-num">3</span>
-        <span class="step-tab-text">
-          <strong>สรุปยอด &amp; ส่งรูป</strong>
-          <small id="topCountTotal">฿0</small>
-        </span>
-      </button>
-    </div>
   </header>
 
   <!-- Main Workspace -->
@@ -111,7 +86,7 @@
           <div class="section-badge badge-amber">1</div>
           <div>
             <h2>มีใครอยู่ในวงบ้าง?</h2>
-            <p>พิมพ์ชื่อเพื่อนแล้วกดเพิ่มได้เลย (กดปุ่มข้างชื่อเพื่อบอกได้ด้วยว่าใครไม่ดื่มเบียร์/เหล้า)</p>
+            <p>พิมพ์ชื่อเพื่อนแล้วกดเพิ่ม (แตะปุ่มข้างชื่อเพื่อตั้งได้ว่าใครไม่ดื่มเหล้า/เบียร์)</p>
           </div>
         </div>
 
@@ -119,12 +94,12 @@
           <input
             type="text"
             id="memberNameInput"
-            placeholder="พิมพ์ชื่อเพื่อน เช่น ต้น, พลอย, บอย..."
+            placeholder="พิมพ์ชื่อเพื่อน เช่น ต้น, พลอย..."
             required
             maxlength="30"
           />
           <button type="submit" class="btn btn-amber">
-            ➕ เพิ่มชื่อ
+            ➕ เพิ่ม
           </button>
         </form>
 
@@ -134,156 +109,47 @@
 
         <div class="step-next-box">
           <button type="button" class="btn btn-coral btn-block btn-lg" data-goto-step="items">
-            ไปขั้นที่ 2: จดรายการอาหาร / เครื่องดื่ม ➡️
+            ไปหน้าจดรายการอาหาร / เครื่องดื่ม ➡️
           </button>
         </div>
       </section>
 
-      <!-- ==================== ขั้นตอนที่ 2: จดรายการ + เลือกใครจ่าย & ใครกิน ==================== -->
-      <section class="card-section step-pane" id="paneItems" data-step-pane="items">
-        <div class="section-head">
-          <div class="section-badge badge-coral">2</div>
-          <div>
-            <h2 id="expenseFormTitle">เพิ่มรายการค่าใช้จ่าย</h2>
-            <p>กรอกชื่อเมนู ราคา แล้วกดเลือก <strong>ใครจ่ายเงิน</strong> กับ <strong>ใครกิน/ใช้บ้าง</strong> ได้เลย</p>
-          </div>
-        </div>
-
-        <!-- Quick Tap Menu Chips -->
-        <div class="quick-menu-box">
-          <span class="quick-menu-title">⚡ กดเลือกเมนูยอดฮิต (เติมให้อัตโนมัติ):</span>
-          <div class="quick-menu-scroll" id="quickPresetsList">
-            <!-- Rendered by app.js -->
-          </div>
-        </div>
-
-        <!-- Easy Add / Edit Item Form -->
-        <form id="expenseForm" class="easy-expense-form">
-          <input type="hidden" id="editingExpenseId" value="" />
-
-          <!-- 2.1 หมวดหมู่ -->
-          <div class="field-block">
-            <div class="field-label-row">
-              <label class="field-title">1) เลือกหมวดหมู่</label>
-              <button type="button" class="text-link-btn" id="btnQuickManageCat">⚙️ เพิ่ม/ตั้งค่าหมวดหมู่</button>
+      <!-- ==================== ขั้นตอนที่ 2: จดรายการ (Mobile-First Clean Bill View!) ==================== -->
+      <section class="card-section step-pane mob-active" id="paneItems" data-step-pane="items">
+        <!-- Mobile Compact Bill Header Strip -->
+        <div class="items-top-banner">
+          <div class="items-top-info">
+            <span class="items-eyebrow" id="itemsPartyNameMobile">🍻 ร่วมกันกิน</span>
+            <div class="items-headline-row">
+              <h2>รายการค่าใช้จ่าย (<span id="inlineItemCount">0</span>)</h2>
+              <strong class="items-running-total" id="itemsRunningTotal">฿0</strong>
             </div>
-            <div class="cat-picker-row" id="formCategorySelector">
+          </div>
+
+          <button type="button" class="btn btn-coral btn-block btn-add-big" id="btnOpenAddItemModal">
+            ➕ เพิ่มรายการอาหาร / เครื่องดื่ม
+          </button>
+
+          <!-- Quick 1-Tap Presets Strip -->
+          <div class="quick-strip-row">
+            <span class="quick-strip-label">⚡ กดเพิ่มไว:</span>
+            <div class="quick-strip-chips" id="quickPresetsList">
               <!-- Rendered by app.js -->
             </div>
           </div>
+        </div>
 
-          <!-- 2.2 ชื่อรายการ & ราคา -->
-          <div class="item-price-grid" id="priceInputGrid">
-            <div class="field-block">
-              <label for="itemNameInput" class="field-title">2) ค่าอะไร? (ชื่อรายการ) *</label>
-              <input
-                type="text"
-                id="itemNameInput"
-                placeholder="เช่น เบียร์ 3 ขวด, กับแกล้ม, น้ำแข็ง..."
-                required
-                maxlength="60"
-              />
-            </div>
+        <!-- Category Filter Pills -->
+        <div class="filter-pills" id="expenseFilterPills"></div>
 
-            <div class="field-block">
-              <label for="itemUnitPriceInput" class="field-title" id="priceFieldLabel">ราคารวมกี่บาท? *</label>
-              <input
-                type="number"
-                id="itemUnitPriceInput"
-                inputmode="decimal"
-                placeholder="ใส่จำนวนเงิน เช่น 350"
-                min="0"
-                step="0.01"
-                required
-              />
-            </div>
-
-            <!-- Shown only when "ราคาต่อชิ้น × จำนวน" mode is enabled in Settings -->
-            <div class="field-block qty-block hidden" id="qtyFieldBlock">
-              <label for="itemQtyInput" class="field-title">จำนวน (ขวด/จาน)</label>
-              <div class="qty-stepper">
-                <button type="button" class="qty-btn" id="btnQtyMinus">−</button>
-                <input type="number" id="itemQtyInput" inputmode="numeric" value="1" min="1" max="999" />
-                <button type="button" class="qty-btn" id="btnQtyPlus">+</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- หมายเหตุสั้นๆ (ตัวเลือกเสริม) -->
-          <div class="field-block">
-            <input
-              type="text"
-              id="itemDetailInput"
-              class="note-input"
-              placeholder="📝 โน้ตเพิ่มเติมถ้ามี (เช่น โต๊ะแรก, โปร 3 ขวด, เฉพาะคนกินเนื้อ)..."
-              maxlength="80"
-            />
-          </div>
-
-          <!-- 2.3 ใครเป็นคนจ่ายเงินรายการนี้? (Visual Picker!) -->
-          <div class="who-box payer-box">
-            <div class="who-box-header">
-              <div>
-                <span class="who-title">3) 💳 ใครเป็นคนออกเงินจ่ายรายการนี้?</span>
-                <small class="who-sub">กดเลือกคนที่ควักจ่ายร้านไปก่อน (จะได้รู้ว่าตอนจบต้องโอนคืนใคร)</small>
-              </div>
-            </div>
-            <div class="payer-buttons-wrap" id="formPayerButtons">
-              <!-- Rendered as clear clickable person buttons by app.js -->
-            </div>
-          </div>
-
-          <!-- 2.4 ใครกิน / ใครใช้รายการนี้บ้าง? (Visual Picker + Live Baht!) -->
-          <div class="who-box consumers-box">
-            <div class="who-box-header">
-              <div>
-                <span class="who-title">4) 🙋 ใครกิน / ใครใช้รายการนี้บ้าง?</span>
-                <small class="who-sub" id="consumersSplitPreview">แตะติ๊กเฉพาะคนที่ต้องร่วมจ่ายรายการนี้</small>
-              </div>
-              <div class="quick-select-btns">
-                <button type="button" class="mini-btn" id="btnSelectAllMembers">เลือกทุกคน</button>
-                <button type="button" class="mini-btn" id="btnSelectDrinkersOnly">เฉพาะคนดื่มเหล้า/เบียร์</button>
-                <button type="button" class="mini-btn" id="btnClearMembers">ล้างทั้งหมด</button>
-              </div>
-            </div>
-
-            <div class="consumers-grid" id="formConsumerChips">
-              <!-- Rendered as clear person cards with checkmark + live share amount + optional portion counter -->
-            </div>
-          </div>
-
-          <!-- Submit Bar -->
-          <div class="submit-row">
-            <div class="subtotal-preview" id="liveItemSubtotal">
-              ยอดรายการนี้: <strong>฿0</strong>
-            </div>
-            <div class="submit-actions">
-              <button type="button" class="btn btn-ghost hidden" id="btnCancelEdit">ยกเลิกแก้ไข</button>
-              <button type="submit" class="btn btn-coral btn-lg" id="btnSubmitExpense">
-                ➕ เพิ่มเข้ารายการบิล
-              </button>
-            </div>
-          </div>
-        </form>
-
-        <!-- Divider to Bill Items List right below so users ALWAYS see what they added! -->
-        <div class="bill-list-divider">
-          <div class="bill-list-head">
-            <div>
-              <h3>📋 รายการที่จดไว้แล้ว (<span id="inlineItemCount">0</span> รายการ)</h3>
-              <p>กดสลับ <strong>คนจ่าย</strong> หรือติ๊ก <strong>คนกิน</strong> แก้ไขในแต่ละแถวได้ทันที!</p>
-            </div>
-            <div class="filter-pills" id="expenseFilterPills"></div>
-          </div>
-
-          <div class="expenses-list" id="expensesContainer">
-            <!-- Rendered by app.js -->
-          </div>
+        <!-- Clean Mobile-Friendly Item Cards -->
+        <div class="expenses-list" id="expensesContainer">
+          <!-- Rendered by app.js -->
         </div>
 
         <div class="step-next-box">
           <button type="button" class="btn btn-gold btn-block btn-lg" data-goto-step="summary">
-            💰 ไปขั้นที่ 3: ดูสรุปใครจ่ายกี่บาท &amp; สร้างรูปส่งเพื่อน ➡️
+            💰 ไปดูสรุปใครจ่ายกี่บาท &amp; สร้างรูปส่งเพื่อน ➡️
           </button>
         </div>
       </section>
@@ -303,9 +169,7 @@
         </div>
 
         <!-- Category Mini Summary -->
-        <div class="cat-mini-strip" id="categoryShowcaseGrid">
-          <!-- Rendered by app.js -->
-        </div>
+        <div class="cat-mini-strip" id="categoryShowcaseGrid"></div>
 
         <!-- Grand Total Card -->
         <div class="grand-total-card">
@@ -314,11 +178,11 @@
             <span id="sumSubtotal">฿0</span>
           </div>
           <div class="gt-row gt-muted hidden" id="rowSumService">
-            <span id="labelSumService">ค่าบริการ (Service Charge 10%)</span>
+            <span id="labelSumService">ค่าบริการร้าน (10%)</span>
             <span id="sumService">+฿0</span>
           </div>
           <div class="gt-row gt-muted hidden" id="rowSumVat">
-            <span id="labelSumVat">ภาษี VAT 7%</span>
+            <span id="labelSumVat">ภาษี VAT (7%)</span>
             <span id="sumVat">+฿0</span>
           </div>
           <div class="gt-row gt-discount hidden" id="rowSumDiscount">
@@ -336,8 +200,8 @@
         <!-- 1. สรุปยอดของแต่ละคน -->
         <div class="summary-block">
           <div class="summary-block-head">
-            <h3>👥 แต่ละคนใช้ไปคนละกี่บาท?</h3>
-            <small>แตะที่ชื่อเพื่อดูรายละเอียดเมนู</small>
+            <h3>👥 แต่ละคนใช้ไปกี่บาท?</h3>
+            <small>แตะชื่อเพื่อดูเมนูย่อย</small>
           </div>
           <div class="person-summary-list" id="personSummaryList"></div>
         </div>
@@ -357,7 +221,7 @@
             💬 คัดลอกข้อความสรุปส่งเข้า LINE
           </button>
           <button type="button" class="btn btn-share-link btn-block" id="btnCopyShareableLink">
-            🔗 ส่งลิงก์บิลนี้ให้เพื่อนเปิดดู/แก้ต่อบนมือถือ
+            🔗 ส่งลิงก์บิลนี้ให้เพื่อนเปิดดูบนมือถือ
           </button>
           <button type="button" class="btn btn-outline-light btn-block" id="btnPrintReceipt">
             🖨️ พิมพ์ / บันทึกเป็น PDF
@@ -387,7 +251,121 @@
     </button>
   </nav>
 
-  <!-- ==================== SETTINGS MODAL (ตั้งค่าได้เยอะ แต่เข้าใจง่าย!) ==================== -->
+  <!-- ==================== ADD / EDIT ITEM MODAL (Designed 100% for Mobile Thumb Use!) ==================== -->
+  <div class="modal-backdrop hidden" id="itemEditorModal" role="dialog" aria-modal="true" aria-labelledby="expenseFormTitle">
+    <div class="modal-card modal-card-item">
+      <div class="modal-header">
+        <div>
+          <h3 id="expenseFormTitle">➕ เพิ่มรายการค่าใช้จ่าย</h3>
+          <p class="modal-subtitle">กรอกราคา แล้วแตะเลือกคนจ่ายและคนกินได้เลย</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseItemModal" aria-label="ปิด">✕</button>
+      </div>
+
+      <form id="expenseForm" class="item-modal-form">
+        <div class="item-modal-body">
+          <input type="hidden" id="editingExpenseId" value="" />
+
+          <!-- 1) หมวดหมู่แบบปุ่มกะทัดรัด พอดีจอมือถือ -->
+          <div class="compact-block">
+            <div class="compact-label-row">
+              <span class="compact-label">1) หมวดหมู่</span>
+              <button type="button" class="text-link-btn" id="btnQuickManageCat">+ เพิ่มหมวดเอง</button>
+            </div>
+            <div class="compact-cat-grid" id="formCategorySelector">
+              <!-- Rendered by app.js -->
+            </div>
+          </div>
+
+          <!-- 2) ชื่อรายการ & ราคา -->
+          <div class="compact-price-row" id="priceInputGrid">
+            <div class="compact-block">
+              <label for="itemNameInput" class="compact-label">2) ค่าอะไร? (ชื่อเมนู) *</label>
+              <input
+                type="text"
+                id="itemNameInput"
+                placeholder="เช่น เบียร์สด, กับแกล้ม..."
+                required
+                maxlength="60"
+              />
+            </div>
+
+            <div class="compact-block">
+              <label for="itemUnitPriceInput" class="compact-label" id="priceFieldLabel">ราคารวม (บาท) *</label>
+              <input
+                type="number"
+                id="itemUnitPriceInput"
+                inputmode="decimal"
+                placeholder="0"
+                min="0"
+                step="0.01"
+                required
+              />
+            </div>
+
+            <div class="compact-block hidden" id="qtyFieldBlock">
+              <label for="itemQtyInput" class="compact-label">จำนวน</label>
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" id="btnQtyMinus">−</button>
+                <input type="number" id="itemQtyInput" inputmode="numeric" value="1" min="1" max="999" />
+                <button type="button" class="qty-btn" id="btnQtyPlus">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- โน้ตสั้นๆ -->
+          <div class="compact-block">
+            <input
+              type="text"
+              id="itemDetailInput"
+              class="note-input"
+              placeholder="📝 โน้ตเสริมถ้ามี (เช่น โต๊ะแรก, โปร 3 ขวด)..."
+              maxlength="80"
+            />
+          </div>
+
+          <!-- 3) ใครเป็นคนออกเงินจ่ายร้าน? -->
+          <div class="who-box payer-box">
+            <span class="who-title">3) 💳 ใครเป็นคนออกเงินจ่ายรายการนี้?</span>
+            <div class="payer-compact-grid" id="formPayerButtons">
+              <!-- Rendered by app.js -->
+            </div>
+          </div>
+
+          <!-- 4) ใครกิน / ใครใช้บ้าง? (2-Column Compact Mobile Grid!) -->
+          <div class="who-box consumers-box">
+            <div class="who-box-header">
+              <div>
+                <span class="who-title">4) 🙋 ใครกิน / ใช้บ้าง?</span>
+                <small class="who-sub" id="consumersSplitPreview">ติ๊กเฉพาะคนที่ต้องร่วมจ่าย</small>
+              </div>
+              <div class="quick-select-btns">
+                <button type="button" class="mini-btn" id="btnSelectAllMembers">ทุกคน</button>
+                <button type="button" class="mini-btn" id="btnSelectDrinkersOnly">เฉพาะคนดื่ม</button>
+                <button type="button" class="mini-btn" id="btnClearMembers">ล้าง</button>
+              </div>
+            </div>
+
+            <div class="consumers-compact-grid" id="formConsumerChips">
+              <!-- Rendered by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Footer inside Modal so Save Button is ALWAYS right under thumb! -->
+        <div class="item-modal-footer">
+          <div class="subtotal-preview" id="liveItemSubtotal">
+            รวม: <strong>฿0</strong>
+          </div>
+          <button type="submit" class="btn btn-coral btn-save-item" id="btnSubmitExpense">
+            ✅ บันทึกรายการ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
   <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-card modal-card-settings">
       <div class="modal-header">
@@ -399,14 +377,27 @@
       </div>
 
       <div class="settings-body">
-        <!-- กลุ่ม 1: ตั้งค่าการกรอก & การหาร -->
         <div class="settings-group">
-          <h4>🛠️ 1. วิธีกรอกราคาและการหารเงิน</h4>
+          <h4>🛠️ 1. ชื่อบิล &amp; การหารเงิน</h4>
+
+          <div class="setting-row">
+            <div>
+              <strong>ชื่อบิล / ชื่อร้าน</strong>
+            </div>
+            <input type="text" id="setPartyTitleMirror" placeholder="เช่น ร้านชิลล์วันศุกร์" maxlength="60" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>เลขพร้อมเพย์ / บัญชีรับโอน</strong>
+            </div>
+            <input type="text" id="setPromptPayMirror" placeholder="เช่น 089-xxx-xxxx (ต้น)" maxlength="60" />
+          </div>
 
           <div class="setting-row">
             <div>
               <strong>คนจ่ายเงินหลักประจำบิล</strong>
-              <small>ตั้งชื่อคนที่ออกเงินเป็นหลักไว้ จะได้ไม่ต้องกดเลือกใหม่ทุกรายการ</small>
+              <small>ตั้งชื่อคนที่รูดบัตร/จ่ายหลักไว้ จะได้ไม่ต้องกดเลือกใหม่ทุกเมนู</small>
             </div>
             <select id="setDefaultPayer"></select>
           </div>
@@ -414,7 +405,6 @@
           <div class="setting-row">
             <div>
               <strong>รูปแบบช่องกรอกราคา</strong>
-              <small>เลือกแบบที่ถนัดเวลาดูบิลร้านอาหาร</small>
             </div>
             <select id="setPriceMode">
               <option value="total">กรอกราคารวมเลย (ง่ายและไวสุด)</option>
@@ -425,7 +415,6 @@
           <div class="setting-row">
             <div>
               <strong>วิธีแบ่งค่าใช้จ่ายในแต่ละเมนู</strong>
-              <small>กรณีบางคนกินเยอะ/กินน้อยไม่เท่ากัน (เช่น กิน 2 แก้ว vs 1 แก้ว)</small>
             </div>
             <select id="setSplitMode">
               <option value="equal">หารเท่ากันในคนที่ติ๊กเลือก (มาตรฐาน)</option>
@@ -436,7 +425,6 @@
           <div class="setting-row">
             <div>
               <strong>การปัดเศษยอดเงินตอนโอน</strong>
-              <small>ช่วยให้โอนเงินง่ายขึ้น ไม่ต้องโอนเศษสตางค์</small>
             </div>
             <select id="setRoundingMode">
               <option value="none">ไม่ปัดเศษ (คิดตามจริงเป๊ะ)</option>
@@ -447,11 +435,10 @@
           </div>
         </div>
 
-        <!-- กลุ่ม 2: ค่าบริการ ภาษี และส่วนลดร้าน -->
         <div class="settings-group">
           <h4>🧾 2. ค่าบริการร้าน (Service Charge) / VAT / ส่วนลด</h4>
 
-          <div class="setting-row">
+          <div class="setting-row setting-row-inline">
             <label class="setting-check-label">
               <input type="checkbox" id="setServiceEnable" />
               <span><strong>คิดค่าบริการร้าน (Service Charge)</strong></span>
@@ -462,7 +449,7 @@
             </div>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row setting-row-inline">
             <label class="setting-check-label">
               <input type="checkbox" id="setVatEnable" />
               <span><strong>คิดภาษีมูลค่าเพิ่ม (VAT)</strong></span>
@@ -475,8 +462,7 @@
 
           <div class="setting-row">
             <div>
-              <strong>ส่วนลดท้ายบิล (ถ้ามีโปรโมชั่นลดราคา)</strong>
-              <small>ลดให้ตามสัดส่วนที่แต่ละคนกินจริง</small>
+              <strong>ส่วนลดท้ายบิล</strong>
             </div>
             <div class="discount-setting-inputs">
               <input type="number" id="setDiscountVal" inputmode="decimal" min="0" step="1" value="0" placeholder="0" />
@@ -488,29 +474,25 @@
           </div>
         </div>
 
-        <!-- กลุ่ม 3: เพิ่ม/จัดการหมวดหมู่เอง -->
         <div class="settings-group">
           <h4>🏷️ 3. เพิ่มหมวดหมู่ค่าใช้จ่ายเอง</h4>
-          <p class="settings-hint">นอกเหนือจาก เบียร์/กับแกล้ม/น้ำแข็ง คุณเพิ่มหมวดเองได้ เช่น หมูกระทะ, ค่ารถแท็กซี่, ค่าที่พัก</p>
           <div class="custom-cat-add">
-            <input type="text" id="newCatEmojiInput" placeholder="ไอคอน เช่น 🚕" maxlength="4" class="emoji-input" />
-            <input type="text" id="newCatNameInput" placeholder="ชื่อหมวดใหม่ เช่น ค่ารถกลับบ้าน" maxlength="25" />
+            <input type="text" id="newCatEmojiInput" placeholder="🚕" maxlength="4" class="emoji-input" />
+            <input type="text" id="newCatNameInput" placeholder="ชื่อหมวดใหม่ เช่น ค่ารถแท็กซี่" maxlength="25" />
             <button type="button" class="btn btn-amber" id="btnAddCustomCat">➕ เพิ่มหมวด</button>
           </div>
           <div class="custom-cat-list" id="customCatList"></div>
         </div>
 
-        <!-- กลุ่ม 4: หน้าจอและขนาดตัวหนังสือ -->
         <div class="settings-group">
           <h4>📱 4. การแสดงผลบนหน้าจอมือถือ</h4>
 
           <div class="setting-row">
             <div>
               <strong>รูปแบบหน้าจอบนมือถือ</strong>
-              <small>เลือกได้ว่าจะกดสลับทีละขั้นตอน หรือแสดงเรียงยาวในหน้าเดียว</small>
             </div>
             <select id="setMobileLayout">
-              <option value="steps">แบ่งเป็น 3 ขั้นตอน (กดสลับง่าย ไม่ต้องไถยาว)</option>
+              <option value="steps">แบ่งเป็น 3 หน้าด้านล่าง (ใช้ง่าย ไม่ต้องไถยาว)</option>
               <option value="all">แสดงทุกส่วนเรียงในหน้าเดียว</option>
             </select>
           </div>
@@ -518,7 +500,6 @@
           <div class="setting-row">
             <div>
               <strong>ขนาดตัวหนังสือ</strong>
-              <small>ปรับตัวใหญ่พิเศษเวลาอยู่ในร้านแสงน้อย</small>
             </div>
             <select id="setFontScale">
               <option value="normal">ขนาดปกติ</option>
@@ -548,13 +529,13 @@
       </div>
 
       <div class="modal-mode-bar">
-        <span class="mode-label">เลือกรายละเอียดในรูป:</span>
+        <span class="mode-label">รายละเอียดในรูป:</span>
         <div class="mode-pills">
           <button type="button" class="mode-pill active" id="btnModeCompact">
-            📱 สรุปสั้นๆ ดูง่าย
+            📱 สรุปสั้นๆ
           </button>
           <button type="button" class="mode-pill" id="btnModeDetailed">
-            🧾 แสดงเมนูย่อยของแต่ละคนด้วย
+            🧾 แสดงเมนูรายคน
           </button>
         </div>
       </div>
@@ -565,13 +546,13 @@
 
       <div class="modal-footer-actions">
         <button type="button" class="btn btn-coral" id="btnDownloadImage">
-          💾 บันทึกรูป (.PNG)
+          💾 บันทึกรูป
         </button>
         <button type="button" class="btn btn-amber" id="btnCopyImageClipboard">
           📋 คัดลอกรูป
         </button>
         <button type="button" class="btn btn-line" id="btnNativeShareImage">
-          📤 แชร์ส่งให้เพื่อน
+          📤 แชร์ให้เพื่อน
         </button>
       </div>
     </div>
@@ -583,7 +564,7 @@
       <div class="modal-header">
         <div>
           <h3 id="savedModalTitle">📂 ประวัติบิลที่บันทึกไว้</h3>
-          <p class="modal-subtitle">บันทึกเก็บไว้ในเครื่องได้หลายบิล ฟรี 100% หรือส่งลิงก์ให้เพื่อนเปิดดูต่อได้</p>
+          <p class="modal-subtitle">บันทึกเก็บไว้ในเครื่องได้หลายบิล ฟรี 100%</p>
         </div>
         <button type="button" class="modal-close-btn" id="btnCloseSavedBills" aria-label="ปิด">✕</button>
       </div>
@@ -617,7 +598,7 @@
         <button type="button" class="mob-sheet-btn" id="sheetBtnSettings">
           <span class="sheet-ico">⚙️</span>
           <span>
-            <strong>ตั้งค่าบิลและการหารเงิน</strong>
+            <strong>ตั้งค่าบิล / ชื่อร้าน / พร้อมเพย์</strong>
             <small>ตั้งคนจ่ายหลัก, VAT, Service Charge, ปัดเศษ, หมวดหมู่</small>
           </span>
         </button>

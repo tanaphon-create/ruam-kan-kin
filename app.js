@@ -516,13 +516,10 @@ function renderAll() {
   if (document.activeElement !== titleEl) titleEl.value = state.partyTitle || '';
   if (document.activeElement !== ppEl) ppEl.value = state.promptPay || '';
 
-  document.getElementById('summaryPartyTitle').textContent =
-    state.partyTitle?.trim() || 'ร่วมกันกิน 🍻';
-
-  // Step Counters & Mobile Bottom Bar
-  document.getElementById('topCountPeople').textContent = `${state.members.length} คน`;
-  document.getElementById('topCountItems').textContent = `${state.items.length} รายการ`;
-  document.getElementById('topCountTotal').textContent = `฿${formatMoney(summary.grandTotal)}`;
+  const displayTitle = state.partyTitle?.trim() || 'ร่วมกันกิน 🍻';
+  document.getElementById('summaryPartyTitle').textContent = displayTitle;
+  document.getElementById('itemsPartyNameMobile').textContent = `🍻 ${displayTitle}`;
+  document.getElementById('itemsRunningTotal').textContent = `฿${formatMoney(summary.grandTotal)}`;
   document.getElementById('inlineItemCount').textContent = String(state.items.length);
 
   document.getElementById('mobBadgePeople').textContent = String(state.members.length);
@@ -543,11 +540,9 @@ function renderAll() {
 }
 
 function renderStepTabs() {
+  document.body.setAttribute('data-active-step', uiState.activeStep);
   document.querySelectorAll('[data-step-pane]').forEach((el) => {
     el.classList.toggle('mob-active', el.getAttribute('data-step-pane') === uiState.activeStep);
-  });
-  document.querySelectorAll('[data-step-tab]').forEach((btn) => {
-    btn.classList.toggle('active', btn.getAttribute('data-step-tab') === uiState.activeStep);
   });
   document.querySelectorAll('[data-mob-step]').forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-mob-step') === uiState.activeStep);
@@ -557,24 +552,22 @@ function renderStepTabs() {
 function setActiveStep(stepName, shouldScroll = true) {
   uiState.activeStep = stepName;
   renderStepTabs();
-  if (shouldScroll && window.innerWidth <= 920) {
-    const mainEl = document.getElementById('workspaceMain');
-    if (mainEl) {
-      const rect = mainEl.getBoundingClientRect();
-      if (rect.top < 54) {
-        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 64), behavior: 'auto' });
-      }
-    }
+  if (shouldScroll && window.innerWidth <= 920 && state.settings.mobileLayout !== 'all') {
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 }
 
 function syncModalBodyLock() {
-  const anyOpen = ['settingsModal', 'imageSummaryModal', 'savedBillsModal', 'mobileMenuModal'].some(
-    (id) => {
-      const el = document.getElementById(id);
-      return el && !el.classList.contains('hidden');
-    }
-  );
+  const anyOpen = [
+    'itemEditorModal',
+    'settingsModal',
+    'imageSummaryModal',
+    'savedBillsModal',
+    'mobileMenuModal',
+  ].some((id) => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains('hidden');
+  });
   document.body.classList.toggle('modal-open', anyOpen);
 }
 
@@ -657,7 +650,7 @@ function renderFormPayerButtons() {
     `<button type="button"
              class="payer-choice-btn ${uiState.selectedPayerInForm === '' ? 'active' : ''}"
              data-pick-payer="">
-       🏦 ยังไม่ระบุคนจ่าย (แค่หารดูยอด)
+       🏦 ยังไม่ระบุ
      </button>`,
     ...state.members.map((m) => {
       const active = uiState.selectedPayerInForm === m.id;
@@ -665,7 +658,7 @@ function renderFormPayerButtons() {
         <button type="button"
                 class="payer-choice-btn ${active ? 'active' : ''}"
                 data-pick-payer="${m.id}">
-          ${m.emoji} ${escapeHtml(m.name)} เป็นคนจ่าย
+          ${m.emoji} ${escapeHtml(m.name)}
         </button>
       `;
     }),
@@ -740,13 +733,13 @@ function renderFormConsumers() {
 function updateLiveFormSubtotal() {
   const total = getCurrentFormTotal();
   const count = uiState.selectedConsumerIdsInForm.length;
-  document.getElementById('liveItemSubtotal').innerHTML = `ยอดรายการนี้: <strong>฿${formatMoney(total)}</strong>`;
+  document.getElementById('liveItemSubtotal').innerHTML = `รวม: <strong>฿${formatMoney(total)}</strong>`;
 
   const hint = document.getElementById('consumersSplitPreview');
   if (count === 0) {
     hint.textContent = '⚠️ กรุณาติ๊กเลือกคนที่กินอย่างน้อย 1 คน';
   } else if (total > 0 && state.settings.splitMode === 'equal') {
-    hint.textContent = `หารกัน ${count} คน • ตกคนละ ฿${formatMoney(total / count)}`;
+    hint.textContent = `หาร ${count} คน • คนละ ฿${formatMoney(total / count)}`;
   } else {
     hint.textContent = `เลือกหาร ${count} คน`;
   }
@@ -789,7 +782,7 @@ function renderExpensesList() {
     wrap.innerHTML = `
       <div class="empty-state">
         <strong>ยังไม่มีรายการค่าใช้จ่าย</strong><br />
-        <small>กรอกชื่อเมนูและราคาด้านบน แล้วกด "➕ เพิ่มเข้ารายการบิล" ได้เลยครับ</small>
+        <small>กดปุ่มสีส้ม "➕ เพิ่มรายการอาหาร / เครื่องดื่ม" ด้านบนได้เลยครับ</small>
       </div>
     `;
     return;
@@ -802,56 +795,30 @@ function renderExpensesList() {
       const validConsumers = item.consumerIds.filter((id) =>
         state.members.some((m) => m.id === id)
       );
-      const totalWeight = validConsumers.reduce(
-        (s, id) => s + getMemberWeightOnItem(item, id),
-        0
-      );
+      const eachBaht = validConsumers.length > 0 ? total / validConsumers.length : 0;
 
-      // Smooth 1-tap Inline Payer Pills (No OS select popup bounce!)
-      const payerPills = [
-        `<button type="button"
-                 class="inline-payer-pill ${!item.payerId ? 'active' : ''}"
-                 data-inline-payer-item="${item.id}"
-                 data-inline-payer-id="">
-           ยังไม่ระบุ
-         </button>`,
-        ...state.members.map(
-          (m) => `
-            <button type="button"
-                    class="inline-payer-pill ${item.payerId === m.id ? 'active' : ''}"
-                    data-inline-payer-item="${item.id}"
-                    data-inline-payer-id="${m.id}">
-              ${m.emoji} ${escapeHtml(m.name)}
-            </button>
-          `
-        ),
-      ].join('');
+      const payerObj = state.members.find((m) => m.id === item.payerId);
+      const payerText = payerObj
+        ? `💳 คนจ่าย: ${payerObj.emoji} ${escapeHtml(payerObj.name)}`
+        : `💳 ยังไม่ระบุคนจ่าย`;
 
-      // Inline Consumer Toggle Pills
-      const consumerPills = state.members
+      const eaterNames = state.members
+        .filter((m) => validConsumers.includes(m.id))
         .map((m) => {
-          const isIn = validConsumers.includes(m.id);
           const w = getMemberWeightOnItem(item, m.id);
-          const shareAmt = isIn && totalWeight > 0 ? (total * w) / totalWeight : 0;
-          const weightTag =
-            isIn && state.settings.splitMode === 'shares' && w > 1 ? ` (${w}x)` : '';
-          return `
-            <button type="button"
-                    class="inline-consumer-pill ${isIn ? 'in' : 'out'}"
-                    data-inline-item="${item.id}"
-                    data-inline-member="${m.id}">
-              ${isIn ? '✓' : '✕'} ${escapeHtml(m.name)}${weightTag}${isIn ? ` ฿${formatMoney(shareAmt)}` : ''}
-            </button>
-          `;
-        })
-        .join('');
+          return state.settings.splitMode === 'shares' && w > 1 ? `${m.name}(${w}x)` : m.name;
+        });
+
+      const skippedNames = state.members
+        .filter((m) => !validConsumers.includes(m.id))
+        .map((m) => m.name);
 
       const mediaHtml = cat.img
         ? `<img src="${cat.img}" alt="${escapeHtml(cat.name)}" class="exp-icon-box" />`
         : `<div class="cat-emoji-fallback">${escapeHtml(cat.emoji)}</div>`;
 
       return `
-        <article class="expense-card" style="--item-color: ${cat.color}">
+        <article class="expense-card" style="--item-color: ${cat.color}" data-card-edit="${item.id}">
           <div class="exp-top">
             <div class="exp-title-wrap">
               ${mediaHtml}
@@ -860,30 +827,40 @@ function renderExpensesList() {
                 <div class="exp-sub">
                   ${cat.emoji} ${escapeHtml(cat.short || cat.name)}
                   ${item.qty > 1 ? ` • ${item.qty} × ฿${formatMoney(item.unitPrice)}` : ''}
-                  ${item.detail ? ` • 📝 ${escapeHtml(item.detail)}` : ''}
+                  ${item.detail ? ` • ${escapeHtml(item.detail)}` : ''}
                 </div>
               </div>
             </div>
             <div class="exp-price-box">
               <div class="exp-total">฿${formatMoney(total)}</div>
-              <div class="exp-each">หาร ${validConsumers.length} คน</div>
+              <div class="exp-each">
+                ${
+                  state.settings.splitMode === 'equal' && validConsumers.length > 0
+                    ? `คนละ ฿${formatMoney(eachBaht)}`
+                    : `หาร ${validConsumers.length} คน`
+                }
+              </div>
             </div>
           </div>
 
-          <div class="exp-who-controls">
-            <div class="exp-inline-row">
-              <span class="exp-inline-label">💳 คนจ่าย:</span>
-              ${payerPills}
-            </div>
-            <div class="exp-inline-row">
-              <span class="exp-inline-label">🙋 คนกิน:</span>
-              ${consumerPills}
-            </div>
+          <div class="exp-badges-wrap">
+            <span class="exp-badge exp-badge-payer">${payerText}</span>
+            <span class="exp-badge exp-badge-eaters">
+              🙋 กิน ${validConsumers.length} คน: ${escapeHtml(eaterNames.join(', '))}
+            </span>
+            ${
+              skippedNames.length > 0
+                ? `<span class="exp-badge exp-badge-skip">🙌 เว้น: ${escapeHtml(skippedNames.join(', '))}</span>`
+                : ''
+            }
           </div>
 
-          <div class="exp-bottom-actions">
-            <button type="button" class="btn-sm" data-edit-item="${item.id}">✏️ แก้ไข</button>
-            <button type="button" class="btn-sm danger" data-del-item="${item.id}">🗑️ ลบ</button>
+          <div class="exp-card-footer">
+            <span class="tap-edit-hint">แตะเพื่อแก้คนจ่าย / คนกิน</span>
+            <div class="exp-bottom-actions">
+              <button type="button" class="btn-sm" data-edit-item="${item.id}">✏️ แก้ไข</button>
+              <button type="button" class="btn-sm danger" data-del-item="${item.id}">🗑️ ลบ</button>
+            </div>
           </div>
         </article>
       `;
@@ -1023,6 +1000,9 @@ function renderSummaryBoard(summary) {
 
 function openSettingsModal() {
   const s = state.settings;
+  document.getElementById('setPartyTitleMirror').value = state.partyTitle || '';
+  document.getElementById('setPromptPayMirror').value = state.promptPay || '';
+
   const payerSel = document.getElementById('setDefaultPayer');
   payerSel.innerHTML = [
     `<option value="">ไม่ตั้งค่า (เลือกเองทีละรายการ)</option>`,
@@ -1056,6 +1036,8 @@ function closeSettingsModal() {
 
 function readSettingsFromModal() {
   const s = state.settings;
+  state.partyTitle = document.getElementById('setPartyTitleMirror').value;
+  state.promptPay = document.getElementById('setPromptPayMirror').value;
   s.defaultPayerId = document.getElementById('setDefaultPayer').value;
   s.priceMode = document.getElementById('setPriceMode').value;
   s.splitMode = document.getElementById('setSplitMode').value;
@@ -1660,9 +1642,8 @@ function tryLoadSharedBillFromHash() {
 
 function resetExpenseForm() {
   document.getElementById('editingExpenseId').value = '';
-  document.getElementById('expenseFormTitle').textContent = 'เพิ่มรายการค่าใช้จ่าย';
-  document.getElementById('btnSubmitExpense').textContent = '➕ เพิ่มเข้ารายการบิล';
-  document.getElementById('btnCancelEdit').classList.add('hidden');
+  document.getElementById('expenseFormTitle').textContent = '➕ เพิ่มรายการค่าใช้จ่าย';
+  document.getElementById('btnSubmitExpense').textContent = '✅ บันทึกรายการ';
 
   document.getElementById('itemNameInput').value = '';
   document.getElementById('itemUnitPriceInput').value = '';
@@ -1677,6 +1658,58 @@ function resetExpenseForm() {
   renderFormPayerButtons();
   renderFormConsumers();
   updateLiveFormSubtotal();
+}
+
+function openAddItemModal(preset = null) {
+  resetExpenseForm();
+  if (preset) {
+    uiState.selectedCategoryInForm = preset.category;
+    syncFormConsumersForCategory(preset.category);
+    document.getElementById('itemNameInput').value = preset.name;
+    document.getElementById('itemUnitPriceInput').value = preset.price;
+    renderFormCategorySelector();
+    renderFormConsumers();
+    updateLiveFormSubtotal();
+  }
+  document.getElementById('itemEditorModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function openEditItemModal(itemId) {
+  const item = state.items.find((it) => it.id === itemId);
+  if (!item) return;
+  if (item.qty > 1 && state.settings.priceMode !== 'unit') {
+    state.settings.priceMode = 'unit';
+    applyDisplaySettings();
+  }
+
+  document.getElementById('editingExpenseId').value = item.id;
+  document.getElementById('expenseFormTitle').textContent = `✏️ แก้ไขรายการ`;
+  document.getElementById('btnSubmitExpense').textContent = '💾 บันทึกการแก้ไข';
+
+  uiState.selectedCategoryInForm = item.category;
+  uiState.selectedPayerInForm = item.payerId || '';
+  uiState.selectedConsumerIdsInForm = [...item.consumerIds];
+  uiState.formShares = { ...(item.shares || {}) };
+
+  document.getElementById('itemNameInput').value = item.name;
+  document.getElementById('itemUnitPriceInput').value = item.unitPrice;
+  document.getElementById('itemQtyInput').value = item.qty || 1;
+  document.getElementById('itemDetailInput').value = item.detail || '';
+
+  renderFormCategorySelector();
+  renderFormPayerButtons();
+  renderFormConsumers();
+  updateLiveFormSubtotal();
+
+  document.getElementById('itemEditorModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function closeItemEditorModal() {
+  document.getElementById('itemEditorModal').classList.add('hidden');
+  document.body.classList.remove('keyboard-open');
+  syncModalBodyLock();
 }
 
 function initAmbientBubbles() {
@@ -1713,7 +1746,10 @@ function bindEvents() {
   document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnMobTopSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnSummaryOpenSettings').addEventListener('click', openSettingsModal);
-  document.getElementById('btnQuickManageCat').addEventListener('click', openSettingsModal);
+  document.getElementById('btnQuickManageCat').addEventListener('click', () => {
+    closeItemEditorModal();
+    openSettingsModal();
+  });
   document.getElementById('mobBtnSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
   document.getElementById('settingsModal').addEventListener('click', (e) => {
@@ -1781,6 +1817,8 @@ function bindEvents() {
 
   // Live update settings when changed inside Settings Modal
   [
+    'setPartyTitleMirror',
+    'setPromptPayMirror',
     'setDefaultPayer',
     'setPriceMode',
     'setSplitMode',
@@ -1858,12 +1896,7 @@ function bindEvents() {
     showToast('🧹 เริ่มบิลใหม่แล้ว! ใส่ชื่อคนในกลุ่มได้เลย');
   });
 
-  // Step Navigation (Top & Bottom & Next Buttons)
-  document.getElementById('topStepSwitcher').addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-step-tab]');
-    if (tab) setActiveStep(tab.getAttribute('data-step-tab'));
-  });
-
+  // Step Navigation (Bottom & Next Buttons)
   document.getElementById('mobileBottomNav').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-mob-step]');
     if (btn) setActiveStep(btn.getAttribute('data-mob-step'));
@@ -1871,6 +1904,15 @@ function bindEvents() {
 
   document.querySelectorAll('[data-goto-step]').forEach((btn) => {
     btn.addEventListener('click', () => setActiveStep(btn.getAttribute('data-goto-step')));
+  });
+
+  // Add / Edit Item Modal Open & Close
+  document.getElementById('btnOpenAddItemModal').addEventListener('click', () => {
+    openAddItemModal();
+  });
+  document.getElementById('btnCloseItemModal').addEventListener('click', closeItemEditorModal);
+  document.getElementById('itemEditorModal').addEventListener('click', (e) => {
+    if (e.target.id === 'itemEditorModal') closeItemEditorModal();
   });
 
   // Step 1: Add / Toggle / Delete Person
@@ -1950,22 +1992,13 @@ function bindEvents() {
     }
   });
 
-  // Step 2: Quick Presets
+  // Step 2: Quick Presets -> Opens Add Item Modal pre-filled!
   document.getElementById('quickPresetsList').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-preset-idx]');
     if (!chip) return;
     const p = QUICK_PRESETS[Number(chip.getAttribute('data-preset-idx'))];
     if (!p) return;
-
-    uiState.selectedCategoryInForm = p.category;
-    syncFormConsumersForCategory(p.category);
-    document.getElementById('itemNameInput').value = p.name;
-    document.getElementById('itemUnitPriceInput').value = p.price;
-    document.getElementById('itemQtyInput').value = '1';
-
-    renderFormCategorySelector();
-    renderFormConsumers();
-    updateLiveFormSubtotal();
+    openAddItemModal(p);
   });
 
   // Form Category Click
@@ -2059,8 +2092,6 @@ function bindEvents() {
     updateLiveFormSubtotal();
   });
 
-  document.getElementById('btnCancelEdit').addEventListener('click', resetExpenseForm);
-
   // Submit Add / Edit Item
   document.getElementById('expenseForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2114,6 +2145,7 @@ function bindEvents() {
       showToast(`➕ เพิ่ม "${name}" ลงบิลแล้ว!`);
     }
 
+    closeItemEditorModal();
     resetExpenseForm();
     saveState();
     renderAll();
@@ -2127,81 +2159,29 @@ function bindEvents() {
     renderAll();
   });
 
-  // Inline Expense List Actions (Change Payer / Toggle Consumer / Edit / Delete)
+  // Expense Cards: Tap Delete or Tap Card/Edit to open clean Item Editor Sheet!
   document.getElementById('expensesContainer').addEventListener('click', (e) => {
-    const payerBtn = e.target.closest('[data-inline-payer-item]');
-    if (payerBtn) {
-      const itemId = payerBtn.getAttribute('data-inline-payer-item');
-      const payerId = payerBtn.getAttribute('data-inline-payer-id') || '';
-      const item = state.items.find((it) => it.id === itemId);
-      if (!item) return;
-      item.payerId = payerId;
+    const delBtn = e.target.closest('[data-del-item]');
+    if (delBtn) {
+      e.stopPropagation();
+      const itemId = delBtn.getAttribute('data-del-item');
+      state.items = state.items.filter((it) => it.id !== itemId);
       saveState();
       renderAll();
-      return;
-    }
-
-    const inlineBtn = e.target.closest('[data-inline-item]');
-    if (inlineBtn) {
-      const itemId = inlineBtn.getAttribute('data-inline-item');
-      const memberId = inlineBtn.getAttribute('data-inline-member');
-      const item = state.items.find((it) => it.id === itemId);
-      if (!item) return;
-
-      if (item.consumerIds.includes(memberId)) {
-        if (item.consumerIds.length <= 1) {
-          showToast('⚠️ ต้องมีคนกินอย่างน้อย 1 คนครับ');
-          return;
-        }
-        item.consumerIds = item.consumerIds.filter((id) => id !== memberId);
-      } else {
-        item.consumerIds.push(memberId);
-      }
-      saveState();
-      renderAll();
+      showToast('🗑️ ลบรายการแล้ว');
       return;
     }
 
     const editBtn = e.target.closest('[data-edit-item]');
     if (editBtn) {
-      const item = state.items.find((it) => it.id === editBtn.getAttribute('data-edit-item'));
-      if (!item) return;
-      if (item.qty > 1 && state.settings.priceMode !== 'unit') {
-        state.settings.priceMode = 'unit';
-        applyDisplaySettings();
-      }
-
-      document.getElementById('editingExpenseId').value = item.id;
-      document.getElementById('expenseFormTitle').textContent = `✏️ แก้ไข: ${item.name}`;
-      document.getElementById('btnSubmitExpense').textContent = '💾 บันทึกการแก้ไข';
-      document.getElementById('btnCancelEdit').classList.remove('hidden');
-
-      uiState.selectedCategoryInForm = item.category;
-      uiState.selectedPayerInForm = item.payerId || '';
-      uiState.selectedConsumerIdsInForm = [...item.consumerIds];
-      uiState.formShares = { ...(item.shares || {}) };
-
-      document.getElementById('itemNameInput').value = item.name;
-      document.getElementById('itemUnitPriceInput').value = item.unitPrice;
-      document.getElementById('itemQtyInput').value = item.qty || 1;
-      document.getElementById('itemDetailInput').value = item.detail || '';
-
-      renderFormCategorySelector();
-      renderFormPayerButtons();
-      renderFormConsumers();
-      updateLiveFormSubtotal();
-      document.getElementById('paneItems').scrollIntoView({ behavior: 'smooth' });
+      e.stopPropagation();
+      openEditItemModal(editBtn.getAttribute('data-edit-item'));
       return;
     }
 
-    const delBtn = e.target.closest('[data-del-item]');
-    if (delBtn) {
-      const itemId = delBtn.getAttribute('data-del-item');
-      state.items = state.items.filter((it) => it.id !== itemId);
-      if (document.getElementById('editingExpenseId').value === itemId) resetExpenseForm();
-      saveState();
-      renderAll();
-      showToast('🗑️ ลบรายการแล้ว');
+    const card = e.target.closest('[data-card-edit]');
+    if (card) {
+      openEditItemModal(card.getAttribute('data-card-edit'));
     }
   });
 
@@ -2311,6 +2291,7 @@ function bindEvents() {
   // Close modals on Escape
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      closeItemEditorModal();
       closeSettingsModal();
       closeImageSummaryModal();
       closeSavedModal();
