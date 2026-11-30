@@ -558,8 +558,24 @@ function setActiveStep(stepName, shouldScroll = true) {
   uiState.activeStep = stepName;
   renderStepTabs();
   if (shouldScroll && window.innerWidth <= 920) {
-    document.getElementById('workspaceMain')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const mainEl = document.getElementById('workspaceMain');
+    if (mainEl) {
+      const rect = mainEl.getBoundingClientRect();
+      if (rect.top < 54) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 64), behavior: 'auto' });
+      }
+    }
   }
+}
+
+function syncModalBodyLock() {
+  const anyOpen = ['settingsModal', 'imageSummaryModal', 'savedBillsModal', 'mobileMenuModal'].some(
+    (id) => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains('hidden');
+    }
+  );
+  document.body.classList.toggle('modal-open', anyOpen);
 }
 
 function renderMembers() {
@@ -791,12 +807,23 @@ function renderExpensesList() {
         0
       );
 
-      // Inline Payer Selector
-      const payerOptions = [
-        `<option value="" ${!item.payerId ? 'selected' : ''}>ยังไม่ระบุคนจ่าย</option>`,
+      // Smooth 1-tap Inline Payer Pills (No OS select popup bounce!)
+      const payerPills = [
+        `<button type="button"
+                 class="inline-payer-pill ${!item.payerId ? 'active' : ''}"
+                 data-inline-payer-item="${item.id}"
+                 data-inline-payer-id="">
+           ยังไม่ระบุ
+         </button>`,
         ...state.members.map(
-          (m) =>
-            `<option value="${m.id}" ${item.payerId === m.id ? 'selected' : ''}>${m.emoji} ${escapeHtml(m.name)} เป็นคนจ่าย</option>`
+          (m) => `
+            <button type="button"
+                    class="inline-payer-pill ${item.payerId === m.id ? 'active' : ''}"
+                    data-inline-payer-item="${item.id}"
+                    data-inline-payer-id="${m.id}">
+              ${m.emoji} ${escapeHtml(m.name)}
+            </button>
+          `
         ),
       ].join('');
 
@@ -846,9 +873,7 @@ function renderExpensesList() {
           <div class="exp-who-controls">
             <div class="exp-inline-row">
               <span class="exp-inline-label">💳 คนจ่าย:</span>
-              <select class="inline-payer-select" data-inline-payer-item="${item.id}" aria-label="เลือกคนจ่าย">
-                ${payerOptions}
-              </select>
+              ${payerPills}
             </div>
             <div class="exp-inline-row">
               <span class="exp-inline-label">🙋 คนกิน:</span>
@@ -1021,10 +1046,12 @@ function openSettingsModal() {
 
   renderCustomCatList();
   document.getElementById('settingsModal').classList.remove('hidden');
+  syncModalBodyLock();
 }
 
 function closeSettingsModal() {
   document.getElementById('settingsModal').classList.add('hidden');
+  syncModalBodyLock();
 }
 
 function readSettingsFromModal() {
@@ -1461,11 +1488,13 @@ async function refreshImageModalPreview() {
 
 function openImageSummaryModal() {
   document.getElementById('imageSummaryModal').classList.remove('hidden');
+  syncModalBodyLock();
   refreshImageModalPreview();
 }
 
 function closeImageSummaryModal() {
   document.getElementById('imageSummaryModal').classList.add('hidden');
+  syncModalBodyLock();
 }
 
 function getSafeFileName() {
@@ -1680,16 +1709,74 @@ function bindEvents() {
     renderSummaryBoard(computeBillSummary());
   });
 
-  // Top Bar Actions
+  // Top Bar & Mobile Quick Menu Actions
   document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+  document.getElementById('btnMobTopSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnSummaryOpenSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnQuickManageCat').addEventListener('click', openSettingsModal);
   document.getElementById('mobBtnSettings').addEventListener('click', openSettingsModal);
   document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+  document.getElementById('settingsModal').addEventListener('click', (e) => {
+    if (e.target.id === 'settingsModal') closeSettingsModal();
+  });
   document.getElementById('btnDoneSettings').addEventListener('click', () => {
     readSettingsFromModal();
     closeSettingsModal();
     showToast('✅ บันทึกการตั้งค่าเรียบร้อย!');
+  });
+
+  // Mobile Menu Bottom Sheet
+  const closeMobMenu = () => {
+    document.getElementById('mobileMenuModal').classList.add('hidden');
+    syncModalBodyLock();
+  };
+  document.getElementById('btnOpenMobileMenu').addEventListener('click', () => {
+    document.getElementById('mobileMenuModal').classList.remove('hidden');
+    syncModalBodyLock();
+  });
+  document.getElementById('btnCloseMobileMenu').addEventListener('click', closeMobMenu);
+  document.getElementById('mobileMenuModal').addEventListener('click', (e) => {
+    if (e.target.id === 'mobileMenuModal') closeMobMenu();
+  });
+  document.getElementById('sheetBtnSettings').addEventListener('click', () => {
+    closeMobMenu();
+    openSettingsModal();
+  });
+  document.getElementById('sheetBtnHistory').addEventListener('click', () => {
+    closeMobMenu();
+    renderSavedBillsList();
+    document.getElementById('savedBillsModal').classList.remove('hidden');
+    syncModalBodyLock();
+  });
+  document.getElementById('sheetBtnShareLink').addEventListener('click', () => {
+    closeMobMenu();
+    shareLiveBillUrl();
+  });
+  document.getElementById('sheetBtnDemo').addEventListener('click', () => {
+    closeMobMenu();
+    document.getElementById('btnLoadDemo').click();
+  });
+  document.getElementById('sheetBtnReset').addEventListener('click', () => {
+    closeMobMenu();
+    document.getElementById('btnResetAll').click();
+  });
+
+  // Hide mobile bottom bar smoothly while typing so keyboard never pushes it into screen middle!
+  document.addEventListener('focusin', (e) => {
+    const tag = e.target?.tagName;
+    if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.target.type !== 'checkbox') {
+      document.body.classList.add('keyboard-open');
+    }
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      const tag = active?.tagName;
+      const stillTyping = (tag === 'INPUT' || tag === 'TEXTAREA') && active.type !== 'checkbox';
+      if (!stillTyping) {
+        document.body.classList.remove('keyboard-open');
+      }
+    }, 120);
   });
 
   // Live update settings when changed inside Settings Modal
@@ -2041,19 +2128,19 @@ function bindEvents() {
   });
 
   // Inline Expense List Actions (Change Payer / Toggle Consumer / Edit / Delete)
-  document.getElementById('expensesContainer').addEventListener('change', (e) => {
-    const payerSel = e.target.closest('[data-inline-payer-item]');
-    if (!payerSel) return;
-    const itemId = payerSel.getAttribute('data-inline-payer-item');
-    const item = state.items.find((it) => it.id === itemId);
-    if (!item) return;
-    item.payerId = payerSel.value;
-    saveState();
-    renderAll();
-    showToast('💳 อัปเดตคนจ่ายเงินเรียบร้อย');
-  });
-
   document.getElementById('expensesContainer').addEventListener('click', (e) => {
+    const payerBtn = e.target.closest('[data-inline-payer-item]');
+    if (payerBtn) {
+      const itemId = payerBtn.getAttribute('data-inline-payer-item');
+      const payerId = payerBtn.getAttribute('data-inline-payer-id') || '';
+      const item = state.items.find((it) => it.id === itemId);
+      if (!item) return;
+      item.payerId = payerId;
+      saveState();
+      renderAll();
+      return;
+    }
+
     const inlineBtn = e.target.closest('[data-inline-item]');
     if (inlineBtn) {
       const itemId = inlineBtn.getAttribute('data-inline-item');
@@ -2171,17 +2258,18 @@ function bindEvents() {
   document.getElementById('btnPrintReceipt').addEventListener('click', () => window.print());
 
   // Saved Bills Modal
+  const closeSavedModal = () => {
+    document.getElementById('savedBillsModal').classList.add('hidden');
+    syncModalBodyLock();
+  };
   document.getElementById('btnOpenSavedBills').addEventListener('click', () => {
     renderSavedBillsList();
     document.getElementById('savedBillsModal').classList.remove('hidden');
+    syncModalBodyLock();
   });
-  document.getElementById('btnCloseSavedBills').addEventListener('click', () => {
-    document.getElementById('savedBillsModal').classList.add('hidden');
-  });
+  document.getElementById('btnCloseSavedBills').addEventListener('click', closeSavedModal);
   document.getElementById('savedBillsModal').addEventListener('click', (e) => {
-    if (e.target.id === 'savedBillsModal') {
-      document.getElementById('savedBillsModal').classList.add('hidden');
-    }
+    if (e.target.id === 'savedBillsModal') closeSavedModal();
   });
   document.getElementById('btnSaveCurrentSnapshot').addEventListener('click', () => {
     const summary = computeBillSummary();
@@ -2208,7 +2296,7 @@ function bindEvents() {
         resetExpenseForm();
         saveState();
         renderAll();
-        document.getElementById('savedBillsModal').classList.add('hidden');
+        closeSavedModal();
         showToast('📂 เปิดบิลจากประวัติแล้ว!');
       }
       return;
@@ -2225,7 +2313,8 @@ function bindEvents() {
     if (e.key === 'Escape') {
       closeSettingsModal();
       closeImageSummaryModal();
-      document.getElementById('savedBillsModal').classList.add('hidden');
+      closeSavedModal();
+      closeMobMenu();
     }
   });
 }

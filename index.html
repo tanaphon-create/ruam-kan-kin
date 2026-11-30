@@ -22,7 +22,7 @@
         <span class="mug-clink">🍻</span>
         <strong>เว็บร่วมกันกิน</strong>
       </div>
-      <div class="top-bar-btns">
+      <div class="top-bar-btns desktop-only-btns">
         <button type="button" class="top-pill pill-settings" id="btnOpenSettings">
           ⚙️ ตั้งค่าบิล
         </button>
@@ -34,6 +34,14 @@
         </button>
         <button type="button" class="top-pill pill-clear" id="btnResetAll">
           🧹 เริ่มบิลใหม่
+        </button>
+      </div>
+      <div class="top-bar-btns mobile-only-btns">
+        <button type="button" class="top-pill pill-settings" id="btnMobTopSettings">
+          ⚙️ ตั้งค่า
+        </button>
+        <button type="button" class="top-pill pill-menu" id="btnOpenMobileMenu">
+          ☰ เมนู
         </button>
       </div>
     </div>
@@ -591,6 +599,56 @@
         </div>
 
         <div class="saved-bills-list" id="savedBillsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE QUICK MENU SHEET ==================== -->
+  <div class="modal-backdrop hidden" id="mobileMenuModal" role="dialog" aria-modal="true" aria-labelledby="mobMenuTitle">
+    <div class="modal-card modal-card-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="mobMenuTitle">☰ เมนูจัดการบิล</h3>
+          <p class="modal-subtitle">เลือกคำสั่งที่ต้องการใช้งาน</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseMobileMenu" aria-label="ปิด">✕</button>
+      </div>
+      <div class="mob-sheet-list">
+        <button type="button" class="mob-sheet-btn" id="sheetBtnSettings">
+          <span class="sheet-ico">⚙️</span>
+          <span>
+            <strong>ตั้งค่าบิลและการหารเงิน</strong>
+            <small>ตั้งคนจ่ายหลัก, VAT, Service Charge, ปัดเศษ, หมวดหมู่</small>
+          </span>
+        </button>
+        <button type="button" class="mob-sheet-btn" id="sheetBtnHistory">
+          <span class="sheet-ico">📂</span>
+          <span>
+            <strong>ประวัติบิลที่บันทึกไว้</strong>
+            <small>เซฟบิลเก็บไว้ดูย้อนหลัง หรือเปิดบิลเก่า</small>
+          </span>
+        </button>
+        <button type="button" class="mob-sheet-btn" id="sheetBtnShareLink">
+          <span class="sheet-ico">🔗</span>
+          <span>
+            <strong>คัดลอกลิงก์บิลส่งให้เพื่อน</strong>
+            <small>ส่งให้เพื่อนกดเปิดดูหรือแก้ไขต่อบนมือถือได้ทันที</small>
+          </span>
+        </button>
+        <button type="button" class="mob-sheet-btn" id="sheetBtnDemo">
+          <span class="sheet-ico">✨</span>
+          <span>
+            <strong>โหลดข้อมูลตัวอย่าง</strong>
+            <small>ดูตัวอย่างวิธีคิดเงินและแยกคนไม่ดื่มแอลกอฮอล์</small>
+          </span>
+        </button>
+        <button type="button" class="mob-sheet-btn danger" id="sheetBtnReset">
+          <span class="sheet-ico">🧹</span>
+          <span>
+            <strong>เริ่มบิลใหม่ (ล้างข้อมูลปัจจุบัน)</strong>
+            <small>เคลียร์รายการทั้งหมดเพื่อเริ่มคิดเงินโต๊ะใหม่</small>
+          </span>
+        </button>
       </div>
     </div>
   </div>
